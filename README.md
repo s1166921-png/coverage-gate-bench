@@ -4,6 +4,8 @@
 
 A small, dependency-free benchmark for deciding whether a grouped workflow can close when its child records arrive in pages. The cases are fictional and contain no production data. This tool makes no network requests or writes to operational systems.
 
+[Hugging Face dataset and interactive case preview](https://huggingface.co/datasets/yzc666/coverage-gate-bench).
+
 ## Reproduce
 
 Python 3.10+:
