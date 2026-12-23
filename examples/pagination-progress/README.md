@@ -7,9 +7,22 @@
 From the repository root, Python 3.10+, no dependencies:
 
 ```sh
-python -m unittest test_pagination_progress -v
+python examples/pagination-progress/replay.py
 python -m unittest -v
 ```
+
+The first command prints four JSON lines with the simulated requested offsets and the stopping reason. Both loops have a three-read budget; the deliberately simple cap-only baseline adds row counts (even duplicates) and stops when it reaches the latest reported total.
+
+| Fictional provider | Cap only: offsets | Progress guard: offsets | Guard result |
+|---|---|---|---|
+| Normal pages | 0, 2, 4 | 0, 2, 4 | end_candidate |
+| Duplicate second page | 0, 2, 4 | 0, 2 | coverage_unknown: duplicate_id |
+| Empty second page | 0, 2, 2 | 0, 2 | coverage_unknown: no_progress |
+| Total changes 5 → 6 | 0, 2, 4 | 0, 2 | coverage_unknown: total_changed |
+
+In the duplicate case the cap-only loop counts A/B twice, reaches five rows, and never observes C/D. A page cap bounds work but cannot prove coverage. The guard avoids one simulated additional read in each of the three fault cases and leaves the normal three-read path intact. This is a deterministic offline example, not a network benchmark or a measured time saving.
+
+中文：第一条命令直接展示两个策略的读取偏移量和停止原因。三种异常都在第二次读取后停止，正常分页仍完成三次读取；任何结果都不代表业务已经完成。
 
 Or import the helper:
 
@@ -41,4 +54,4 @@ The caller must extract stable string IDs from the correct, authorized response 
 
 [n8n issue #47173](https://github.com/n8n-io/n8n/issues/47173) was open on Dec 23, 2026: a developer reported repeated first-page requests in ActiveCampaign Get Many with raw-response mode. The [latest stable n8n@3.7.4 release](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4) and [pagination helper at that tag](https://github.com/n8n-io/n8n/blob/n8n%403.7.4/packages/nodes-base/nodes/ActiveCampaign/GenericFunctions.ts) were inspected. The helper still uses array-style accumulation on the raw response and loops based on the count. A local one-step JavaScript check with an original fictional object yielded zero appended records and unchanged offset despite a positive reported total; no live n8n instance or external API was run. This example is an independent reusable pre-read guard; it is not an upstream patch or a claim to fix the reported node.
 
-16 new unit tests plus 2 existing tests passed locally using authored fixtures. No real contacts, API keys, provider data or production integration.
+18 existing unit tests plus one new command-line replay test passed locally using authored fixtures. No real contacts, API keys, provider data or production integration.
